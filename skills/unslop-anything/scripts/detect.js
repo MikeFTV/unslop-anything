@@ -10,6 +10,9 @@ const fs = require("fs");
 const path = require("path");
 
 const VERSION = 1;
+// The package version that --version prints. The skill folder ships on its own, without the root package.json, so
+// it keeps its own copy; a test checks that it matches package.json.
+const PACKAGE_VERSION = "3.3.1";
 
 const STACK_BY_EXT = {
   ".swift": "swift",
@@ -2380,7 +2383,7 @@ function toSarif(result) {
   }, null, 2);
 }
 
-const USAGE = `Usage: unslop-anything detect [paths...] [--json | --sarif [file.sarif]] [--platform mobile|web|universal] [--fail-on critical|noticeable|minor] [--ignore rule,rule] [--include-tests] [--list-rules]
+const USAGE = `Usage: unslop-anything detect [paths...] [--json | --sarif [file.sarif]] [--platform mobile|web|universal] [--fail-on critical|noticeable|minor] [--ignore rule,rule] [--include-tests] [--list-rules] [--version]
 
 Scans mobile and web source for generated-looking UI, website-in-a-phone patterns,
 and accessibility and motion defaults. The platform comes from the nearest
@@ -2394,6 +2397,10 @@ function main(argv) {
   const args = argv.slice();
   if (args.includes("--help") || args.includes("-h")) {
     console.log(USAGE);
+    return 0;
+  }
+  if (args.includes("--version")) {
+    console.log(PACKAGE_VERSION);
     return 0;
   }
   if (args.includes("--list-rules")) {

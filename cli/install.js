@@ -12,6 +12,11 @@ if (args[0] === "detect") {
   return;
 }
 
+if (args.includes("--version") || args.includes("-v")) {
+  console.log(require(path.join(root, "package.json")).version);
+  return;
+}
+
 const home = os.homedir();
 
 // Where each agent looks for skills. `global` is a folder in your home
@@ -32,7 +37,8 @@ const usage = `Usage:
   npx unslop-anything --agent codex,cursor install for these agents (${Object.keys(AGENTS).join(", ")})
   npx unslop-anything --project            install into this project instead of your home folder
   npx unslop-anything --dir <folder>       install into any skills folder
-  npx unslop-anything detect [paths...]    scan mobile and web source for slop`;
+  npx unslop-anything detect [paths...]    scan mobile and web source for slop
+  npx unslop-anything --version            print the package version`;
 
 function option(name) {
   const i = args.indexOf(name);

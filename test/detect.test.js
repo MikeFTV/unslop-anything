@@ -2027,6 +2027,30 @@ test("the installer --help flag prints usage and installs nothing", () => {
   }
 });
 
+test("--version prints the package version from the installer and from the detector, and the usage texts list it", () => {
+  const os = require("os");
+  const { spawnSync } = require("child_process");
+  const version = require("../package.json").version;
+  const cli = path.join(__dirname, "..", "cli", "install.js");
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "unslop-home-"));
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "unslop-cwd-"));
+  try {
+    const env = { ...process.env, HOME: home, USERPROFILE: home };
+    for (const argv of [["--version"], ["-v"], ["detect", "--version"]]) {
+      const run = spawnSync(process.execPath, [cli, ...argv], { env, cwd, encoding: "utf8" });
+      assert.strictEqual(run.status, 0, argv.join(" "));
+      assert.strictEqual(run.stdout, version + "\n", argv.join(" "));
+    }
+    assert.match(spawnSync(process.execPath, [cli, "--help"], { env, cwd, encoding: "utf8" }).stdout, /--version/);
+    assert.match(spawnSync(process.execPath, [cli, "detect", "--help"], { env, cwd, encoding: "utf8" }).stdout, /--version/);
+    assert.deepStrictEqual(fs.readdirSync(home), []);
+    assert.deepStrictEqual(fs.readdirSync(cwd), []);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
 test("the installer rejects an unknown agent before it copies anything", () => {
   const fs = require("fs");
   const os = require("os");
