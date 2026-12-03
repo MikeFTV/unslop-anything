@@ -6515,3 +6515,23 @@ test("welcome-back flags a name printed by an ERB or EJS output tag", () => {
   // A control tag prints nothing, and prose after the tag is not a greeting.
   assert.deepStrictEqual(lines("<p>Hello, <% if admin %>x<% end %></p>\n<p>Hello, <%= name %> and team are listed below.</p>\n", "a.html.erb"), []);
 });
+
+test("invented-stat reads android:text in Android layout XML, not preview text or strings (issue #586)", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  const layout = `<LinearLayout>
+    <TextView android:text="98%" />
+    <TextView android:text="12k+" />
+    <TextView
+        android:id="@+id/stat"
+        android:text='+24%' />
+    <TextView android:text="1.2M" />
+</LinearLayout>
+`;
+  assert.deepStrictEqual(lines(layout, "res/layout/fragment_stats.xml"), [2, 3, 6, 7]);
+  // Preview-only text, string references, prose, sizes and string resources stay quiet.
+  assert.deepStrictEqual(lines('<TextView tools:text="98%" />\n', "res/layout/a.xml"), []);
+  assert.deepStrictEqual(lines('<TextView android:text="@string/uptime" />\n', "res/layout/a.xml"), []);
+  assert.deepStrictEqual(lines('<TextView android:text="Save 20% today" />\n', "res/layout/a.xml"), []);
+  assert.deepStrictEqual(lines('<TextView android:layout_width="100dp" />\n', "res/layout/a.xml"), []);
+  assert.deepStrictEqual(lines('<resources>\n    <string name="uptime">98%</string>\n</resources>\n', "res/values/strings.xml"), []);
+});

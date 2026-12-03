@@ -3749,13 +3749,19 @@ const rules = [
     id: "invented-stat",
     family: "truthfulness",
     severity: "minor",
-    stacks: ["swift", "kotlin", "dart", "js", "web"],
+    stacks: ["swift", "kotlin", "dart", "js", "web", "xml"],
     message: "Hard-coded statistic in the interface.",
     fix: "Compute it from real data, or mark it as placeholder content. Stat tiles with invented numbers mislead users.",
-    find({ code }) {
+    find({ code, stack }) {
       // A number with %, k, M or + shown as text: JSX text, Text("..."), or a
       // value/stat field in a data literal. Widths and other style values are not text.
       const stat = String.raw`[+↑↓]?\d{1,3}(?:[.,]\d{1,3})*\s*(?:%|[kKM]\+?|\+)`;
+      // Issue #586: in Android XML only android:text is shown text; a >98%< match
+      // would also read strings.xml values, and tools:text is preview-only.
+      if (stack === "xml") {
+        const xmlRe = new RegExp(String.raw`\bandroid:text\s*=\s*["']${stat}["']`, "g");
+        return [...matches(xmlRe, code)].map((m) => m.index);
+      }
       const re = new RegExp(
         String.raw`>\s*${stat}\s*<|\bText\(\s*(?:text\s*=\s*)?["']${stat}["']|\b(?:value|stat|metric|count|total|number|figure)\s*:\s*["']${stat}["']`,
         "g",
