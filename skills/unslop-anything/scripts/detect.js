@@ -3414,13 +3414,15 @@ const rules = [
         initial: /(?<=\s)(?::|v-bind:)initial\s*=\s*(?:"([^"]*)"|'([^']*)')/g,
         exit: /(?<=\s)(?::|v-bind:)exit\s*=\s*(?:"([^"]*)"|'([^']*)')/g,
       };
+      let motionSpent = 0;
       const boundAttribute = (start, tag, name) => {
         for (const b of tag.matchAll(bound[name])) {
+          motionSpent += b.index;
+          if (motionSpent > SCAN_BUDGET) return null;
           if (isOwnTagAttribute(code, start + 1, start + b.index)) return b[1] ?? b[2];
         }
         return undefined;
       };
-      let motionSpent = 0;
       for (const m of matches(/<(?:motion|m)\.\w+\b/, code)) {
         const expressions = [];
         const end = tagEnd(code, m.index + m[0].length, (a, b) => expressions.push([a, b]));
@@ -3433,7 +3435,7 @@ const rules = [
         const tag = code.slice(m.index, end);
         motionSpent += tag.length;
         const object = boundAttribute(m.index, tag, "initial");
-        if (object !== undefined && boundAttribute(m.index, tag, "exit") === undefined && entranceObject(object)) add(m.index);
+        if (typeof object === "string" && boundAttribute(m.index, tag, "exit") === undefined && entranceObject(object)) add(m.index);
       }
       // Vue's @vueuse/motion (#587): a v-motion directive whose :initial (or
       // v-bind:initial) object is an entrance as above, or a v-motion-slide-*
