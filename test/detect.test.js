@@ -6490,6 +6490,63 @@ test("entrance-everywhere reads Vue's v-motion from @vueuse/motion (issue #587)"
   );
 });
 
+test("entrance-everywhere reads Motion for Vue's bound :initial on <motion.*> (issue #629)", () => {
+  const entrances = (sections, file = "Landing.vue") =>
+    scanSource(`<template>\n${sections.map((s) => `  ${s}`).join("\n")}\n</template>\n`, file, { kind: "web" })
+      .filter((f) => f.rule === "entrance-everywhere")
+      .map((f) => f.line);
+  const three = (s) => [s, s, s];
+
+  // A bound :initial or v-bind:initial that fades and moves in, reported once at the first.
+  for (const s of [
+    '<motion.section :initial="{ opacity: 0, y: 40 }" :while-in-view="{ opacity: 1, y: 0 }">a</motion.section>',
+    '<motion.div :initial="{ opacity: 0, x: -20 }">a</motion.div>',
+    "<m.div v-bind:initial=\"{ opacity: 0, y: '2rem' }\">a</m.div>",
+    '<motion.section class="py-8" :initial=\'{ opacity: 0, y: 40 }\'>a</motion.section>',
+  ]) {
+    assert.deepStrictEqual(entrances(three(s)), [2], s);
+  }
+  // The JSX form keeps working in the same kind of file.
+  assert.deepStrictEqual(entrances(three("<motion.div initial={{ opacity: 0, y: 20 }}>a</motion.div>"), "a.tsx"), [2]);
+
+  // An :exit or v-bind:exit makes it a transition between states, like exit= in JSX.
+  for (const s of [
+    '<motion.section :initial="{ opacity: 0, y: 40 }" :exit="{ opacity: 0 }">a</motion.section>',
+    '<motion.section v-bind:exit="{ opacity: 0 }" :initial="{ opacity: 0, y: 40 }">a</motion.section>',
+  ]) {
+    assert.deepStrictEqual(entrances(three(s)), [], s);
+  }
+  // Inside AnimatePresence they still do not count.
+  const presence = ["<AnimatePresence>", ...three('<motion.div :initial="{ opacity: 0, y: 40 }">a</motion.div>'), "</AnimatePresence>"];
+  assert.deepStrictEqual(entrances(presence), []);
+
+  // Near misses stay quiet.
+  for (const s of [
+    '<motion.section :initial="{ opacity: 0 }">a</motion.section>',
+    '<motion.section :initial="{ opacity: 0, y: 0 }">a</motion.section>',
+    '<motion.section :initial="{ opacity: 0, transition: { y: 40 } }">a</motion.section>',
+    '<motion.section :initial="hidden">a</motion.section>',
+    '<motion.section initial="{ opacity: 0, y: 40 }">a</motion.section>',
+    `<motion.section title='x :initial="{ opacity: 0, y: 40 }"'>a</motion.section>`,
+    `<motion.section title=':initial="{ opacity: 0, y: 40 }"'>a</motion.section>`,
+  ]) {
+    assert.deepStrictEqual(entrances(three(s)), [], s);
+  }
+  // Mixed with v-motion, they count together.
+  assert.deepStrictEqual(
+    entrances([
+      '<motion.section :initial="{ opacity: 0, y: 40 }">a</motion.section>',
+      '<section v-motion :initial="{ opacity: 0, y: 40 }">b</section>',
+      '<section data-aos="fade-up">c</section>',
+    ]),
+    [2],
+  );
+  assert.deepStrictEqual(
+    entrances(['<motion.section :initial="{ opacity: 0, y: 40 }">a</motion.section>', "<section>b</section>"]),
+    [],
+  );
+});
+
 test("icon-tile catches Jetpack Compose tinted rounded-square icons", () => {
   const boxFlagged = scanSource(
     `@Composable
