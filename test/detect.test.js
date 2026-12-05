@@ -8971,6 +8971,7 @@ test("entrance-everywhere reads Reanimated's entering= prop (issue #754)", () =>
     "<Animated.View entering={ FadeInRight.delay(50) } style={s.card} />",
     "<Animated.View entering={SlideInRight.springify()} style={s.card} />",
     "<Animated.View entering={ZoomIn.duration(200)} style={s.card} />",
+    "<Animated.View entering={ZoomInEasyDown} style={s.card} />",
     "<Animated.View entering={Reanimated.FadeInDown} style={s.card} />",
   ]) {
     assert.deepStrictEqual(entrances(three(s)), [1], s);
@@ -8983,6 +8984,8 @@ test("entrance-everywhere reads Reanimated's entering= prop (issue #754)", () =>
     "<Animated.View layout={LinearTransition} style={s.card} />",
     "<Animated.View entering={FadeInSomething} style={s.card} />",
     "<Animated.View entering={BounceIn} style={s.card} />",
+    "<Animated.View entering={ZoomInfo} style={s.card} />",
+    "<Animated.View entering={SlideInfo} style={s.card} />",
   ]) {
     assert.deepStrictEqual(entrances(three(s)), [], s);
   }

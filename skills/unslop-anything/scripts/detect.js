@@ -4198,7 +4198,7 @@ const rules = [
       // React Native Reanimated (#754): entering={FadeInDown.delay(100)} and the
       // other fade, slide and zoom entrances, with or without modifiers. exiting=
       // and layout= do not count, and only a real attribute of its tag does.
-      const reanimated = /(?<![\w-])entering\s*=\s*\{\s*(?:[A-Za-z_$][\w$]*\.)?(?:FadeIn(?:Up|Down|Left|Right)?|SlideIn\w*|ZoomIn\w*)\b/;
+      const reanimated = /(?<![\w-])entering\s*=\s*\{\s*(?:[A-Za-z_$][\w$]*\.)?(?:FadeIn(?:Up|Down|Left|Right)?|SlideIn(?:Up|Down|Left|Right)|ZoomIn(?:Up|Down|Left|Right|Rotate|EasyUp|EasyDown)?)\b/;
       let reanimatedTag = -1;
       let reanimatedOwn;
       let reanimatedSpent = 0;
