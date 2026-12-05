@@ -8902,3 +8902,48 @@ test("status-dot ignores Tailwind spinners (animate-spin), which are loading ind
   assert.strictEqual(dots(arbitrary), 0);
   assert.strictEqual(dots(dot), 1);
 });
+
+test("entrance-everywhere reads Reanimated's entering= prop (issue #754)", () => {
+  const entrances = (sections, file = "Screen.tsx") =>
+    scanSource(`${sections.join("\n")}\n`, file, { kind: "web" })
+      .filter((f) => f.rule === "entrance-everywhere")
+      .map((f) => f.line);
+  const three = (s) => [s, s, s];
+
+  // Fade, slide and zoom entrances count, with or without modifiers; three report once, at the first.
+  for (const s of [
+    "<Animated.View entering={FadeIn} style={s.card} />",
+    "<Animated.View entering={FadeInDown.delay(100)} style={s.card} />",
+    "<Animated.View entering={FadeInUp.duration(300).springify()} style={s.card} />",
+    "<Animated.View entering={FadeInLeft} style={s.card} />",
+    "<Animated.View entering={ FadeInRight.delay(50) } style={s.card} />",
+    "<Animated.View entering={SlideInRight.springify()} style={s.card} />",
+    "<Animated.View entering={ZoomIn.duration(200)} style={s.card} />",
+    "<Animated.View entering={Reanimated.FadeInDown} style={s.card} />",
+  ]) {
+    assert.deepStrictEqual(entrances(three(s)), [1], s);
+  }
+  // Fewer than three do not report.
+  assert.deepStrictEqual(entrances(["<Animated.View entering={FadeIn} />", "<Animated.View entering={FadeIn} />"]), []);
+  // exiting= alone, a layout transition, and look-alike names do not count.
+  for (const s of [
+    "<Animated.View exiting={FadeOut} style={s.card} />",
+    "<Animated.View layout={LinearTransition} style={s.card} />",
+    "<Animated.View entering={FadeInSomething} style={s.card} />",
+    "<Animated.View entering={BounceIn} style={s.card} />",
+  ]) {
+    assert.deepStrictEqual(entrances(three(s)), [], s);
+  }
+  // The same text inside another attribute's value or in page text is not an attribute.
+  assert.deepStrictEqual(entrances(three('<View title="entering={FadeIn}" />')), []);
+  assert.deepStrictEqual(entrances(three("<Text>entering={FadeIn}</Text>")), []);
+  // Inside AnimatePresence-style scopes nothing changes: mixed forms still add up to three.
+  assert.deepStrictEqual(
+    entrances([
+      "<Animated.View entering={FadeIn} />",
+      "<motion.div initial={{ opacity: 0, y: 20 }} />",
+      "<Animated.View entering={ZoomIn} />",
+    ]),
+    [1],
+  );
+});

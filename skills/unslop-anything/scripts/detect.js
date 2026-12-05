@@ -4188,6 +4188,25 @@ const rules = [
         }
         if (ownAttribute(m.index)) add(m.index);
       }
+      // React Native Reanimated (#754): entering={FadeInDown.delay(100)} and the
+      // other fade, slide and zoom entrances, with or without modifiers. exiting=
+      // and layout= do not count, and only a real attribute of its tag does.
+      const reanimated = /(?<![\w-])entering\s*=\s*\{\s*(?:[A-Za-z_$][\w$]*\.)?(?:FadeIn(?:Up|Down|Left|Right)?|SlideIn\w*|ZoomIn\w*)\b/;
+      let reanimatedTag = -1;
+      let reanimatedOwn;
+      let reanimatedSpent = 0;
+      for (const m of matches(reanimated, code)) {
+        // element() reads the tag list, so the cost of each hit is counted.
+        reanimatedSpent += tags.length;
+        if (reanimatedSpent > SCAN_BUDGET) break;
+        const start = element(m.index);
+        if (start === m.index) continue;
+        if (start !== reanimatedTag) {
+          reanimatedTag = start;
+          reanimatedOwn = ownTagAttributeScanner(code, start + 1);
+        }
+        if (reanimatedOwn(m.index) && !inPresence(m.index)) hits.add(start);
+      }
       // tailwindcss-animate / tw-animate-css: animate-in with fade-in and
       // slide-in-from-* in one class string. Only unprefixed classes count,
       // so data-[state=open]:animate-in on dialog and menu parts stays quiet.
