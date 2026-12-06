@@ -5177,8 +5177,10 @@ const rules = [
       // text, so an assignment counts only on a button (issue #619).
       // A UIKit label set through a UIButton.Configuration counts too: the button's
       // `configuration?.title` and a variable declared from `UIButton.Configuration.<style>()`
-      // in the same file (issue #846).
+      // in the same file (issue #846), or from the short form once the type is written:
+      // `var config: UIButton.Configuration = .filled()` (issue #855).
       const configVars = new Set([...code.matchAll(/\b(?:let|var)\s+(\w+)[^=\n]*=\s*UIButton\.Configuration\.\w+\s*\(/g)].map((c) => c[1]));
+      for (const c of code.matchAll(/\b(?:let|var)\s+(\w+)\s*:\s*UIButton\.Configuration\s*=\s*\.\w+\s*\(/g)) configVars.add(c[1]);
       const hits = [...matches(/(?:title|label|text)\s*[=:]\s*\{?\s*["'](?:Submit|Click here|Tap here)["']/i, code)]
         .filter((m) => {
           const before = code.slice(Math.max(0, m.index - 80), m.index);

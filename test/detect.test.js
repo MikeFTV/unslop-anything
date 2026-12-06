@@ -1198,6 +1198,22 @@ test("vague-button reads a UIButton.Configuration title (issue #846)", () => {
   assert.deepStrictEqual(lines('var config = UIButton.Configuration.filled()\nconfig.title = "Save address"\n'), []);
 });
 
+test("vague-button reads a UIButton.Configuration declared with its type (issue #855)", () => {
+  const lines = (src) => scanSource(src, "CheckoutViewController.swift", { kind: "mobile" }).filter((f) => f.rule === "vague-button").map((f) => f.line);
+  // The type written once, the style in the short form, for var and let and every style.
+  assert.deepStrictEqual(lines('var config: UIButton.Configuration = .filled()\nconfig.title = "Submit"\nlet payButton = UIButton(configuration: config)\n'), [2]);
+  assert.deepStrictEqual(lines('let config: UIButton.Configuration = .plain()\nconfig.title = "Submit"\n'), [2]);
+  assert.deepStrictEqual(lines('var config: UIButton.Configuration = .tinted()\nconfig.title = "Tap here"\n'), [2]);
+  assert.deepStrictEqual(lines('var config: UIButton.Configuration = .borderedProminent()\nconfig.title = "Click here"\n'), [2]);
+  assert.deepStrictEqual(lines('var config : UIButton.Configuration=.filled()\nconfig.title = "Submit"\n'), [2]);
+  // The long form keeps working.
+  assert.deepStrictEqual(lines('var config = UIButton.Configuration.filled()\nconfig.title = "Submit"\n'), [2]);
+  // A specific title, a label and a variable of another type stay quiet.
+  assert.deepStrictEqual(lines('var config: UIButton.Configuration = .filled()\nconfig.title = "Save address"\n'), []);
+  assert.deepStrictEqual(lines('var config: UIButton.Configuration = .filled()\nheaderLabel.text = "Submit"\n'), []);
+  assert.deepStrictEqual(lines('var config: Style = .filled()\nconfig.title = "Submit"\n'), []);
+});
+
 test("vague-button leaves .text assignments and Compose Text(text = ...) alone (issue #619)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "vague-button").map((f) => f.line);
   // A UILabel, an Android TextView and a Compose heading are plain text.
